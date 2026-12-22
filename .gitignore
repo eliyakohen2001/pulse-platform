@@ -1,0 +1,20 @@
+# Design-phase task breakdowns (local planning only)
+tasks/
+
+# Local Claude Code settings (personal)
+.claude/settings.local.json
+
+# Secrets and credentials (never commit)
+.env*
+kubeconfig*
+*.kubeconfig
+.vault_pass*
+
+# Terraform state and plans
+*.tfstate*
+.terraform/
+*.tfplan
+
+# Python
+__pycache__/
+.venv/
