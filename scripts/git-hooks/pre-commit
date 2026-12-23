@@ -1,0 +1,11 @@
+#!/bin/sh
+# Runs the security scan on staged files. Enable once per clone:
+#   git config core.hooksPath scripts/git-hooks
+dir=$(dirname "$0")
+for py in python3 python py; do
+    if "$py" -c 'import sys; sys.exit(sys.version_info < (3, 8))' >/dev/null 2>&1; then
+        exec "$py" "$dir/security_scan.py"
+    fi
+done
+echo "pre-commit: Python 3.8+ not found, commit blocked." >&2
+exit 1

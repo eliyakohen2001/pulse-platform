@@ -1,8 +1,12 @@
 # Design-phase task breakdowns (local planning only)
 tasks/
 
-# Local Claude Code settings (personal)
-.claude/settings.local.json
+# Claude Code files (personal)
+CLAUDE.md
+.claude/
+
+# Local security scan reports
+/security/
 
 # Secrets and credentials (never commit)
 .env*
