@@ -11,7 +11,7 @@
 Deploy an existing open-source status-monitoring app (**Uptime Kuma**) and build everything around it the way a real team would: containers, infrastructure as code, configuration management, GitOps delivery, a CI pipeline, and an **AI component** that turns raw alerts into short, readable incident digests. The app is the vehicle. The platform is the product.
 
 The same Git repo deploys to **two environments**:
-- **Home (production, always on, nearly free):** a k3s cluster on a machine at home. It monitors real things I care about (internet connection, router, home services, my websites, SSL expiry, disk space) and sends AI digests to my phone every day. A public status page is served through a Cloudflare Tunnel, with no open ports.
+- **Home (production, on whenever the laptop is, nearly free):** a k3s cluster on a machine at home. It monitors real things I care about (internet connection, router, home services, my websites, SSL expiry, disk space) and sends AI digests to my phone every day. A public status page is served through a Cloudflare Tunnel, with no open ports.
 - **AWS EKS (cloud, on demand):** created by Terraform, deployed by the same ArgoCD apps, used for learning cloud and for demos, then destroyed. AWS also hosts the cheap always-on parts: Terraform state, ECR, and nightly backups of the home data to S3.
 
 ---
@@ -22,7 +22,7 @@ The same Git repo deploys to **two environments**:
 - It builds on what you already know (Linux, Helm, Argo) and fills the gaps (Terraform, cloud, Docker, Ansible, AI).
 - It is demoable: a public URL, a `git push` that deploys itself, a Grafana dashboard, and an AI-written incident summary on your phone.
 - It is a story you can tell: "I had to choose X over Y because Z, and this broke, and here is how I fixed it."
-- It is **actually used**: it runs at home 24/7 and watches real services, so the incidents, numbers and stories are real ("running for X months, N services, Y real incidents digested").
+- It is **actually used**: it runs at home whenever the laptop is on and watches real services, so the incidents, numbers and stories are real ("running for X months, N services, Y real incidents digested").
 - It has a **live link** a recruiter can click (the public status page), not only screenshots.
 - It shows **portability**: one GitOps repo, the same Helm charts, two very different clusters (on-prem k3s and managed EKS).
 
@@ -34,7 +34,7 @@ The same Git repo deploys to **two environments**:
 |---|---|
 | Uptime Kuma as the monitored app (existing image, persistent storage) | Writing a new product app |
 | `alert-digest`: a small Python service I write as glue (Alertmanager webhook to LLM to notification) | Multi-region, service mesh, Vault HA, custom CNI |
-| Home k3s cluster as the always-on production environment (one machine) | HA home cluster, multiple home nodes |
+| Home k3s cluster as the home production environment (one machine) | HA home cluster, multiple home nodes |
 | Real monitoring targets at home (see Phase 8) | Monitoring other people's systems |
 | Ollama on the home machine (EC2 ai-host only as an optional cloud variant) | Production-grade SLOs, load testing |
 | Cloudflare Tunnel (public status page) + Tailscale (private admin access) | Opening router ports, self-managed VPN server |
@@ -61,7 +61,7 @@ The same Git repo deploys to **two environments**:
         ┌────────────────────┴─────────────────────┐
         ▼                                          ▼
 ┌───────────────────────────────┐      ┌───────────────────────────────┐
-│ HOME (production, always on)  │      │ AWS EKS (cloud, on demand)    │
+│ HOME (production, laptop on)  │      │ AWS EKS (cloud, on demand)    │
 │ k3s on one machine            │      │ Terraform: VPC, EKS, nodes    │
 │ (Ansible: hardening, k3s,     │      │ created for demos/learning,   │
 │  Ollama)                      │      │ destroyed after each session  │
@@ -96,7 +96,7 @@ The same Git repo deploys to **two environments**:
 | Containers | Docker, Docker Compose | Multi-stage builds, image hygiene, local dev stack | Strong (Linux) |
 | IaC | Terraform (+ `terraform-aws-modules`) | State, modules, plan/apply discipline, remote backends | Weak, main learning goal |
 | Cloud | AWS (VPC, EKS, ECR, EC2, IAM, S3) | IAM roles, networking basics, managed K8s | Weak, main learning goal |
-| On-prem K8s | k3s on a home machine | Bare-metal Kubernetes, local storage, running something 24/7 | Medium |
+| On-prem K8s | k3s on a home machine | Bare-metal Kubernetes, local storage, running a real service | Medium |
 | Secure access | Cloudflare Tunnel, Tailscale | Exposing a service with no open ports, zero-trust admin access | Low |
 | Config mgmt | Ansible | Idempotent playbooks, roles, inventory, vault | Medium (Linux shell to automation) |
 | Packaging | Helm | Charts, values per environment, dependencies | Strong |
@@ -148,13 +148,13 @@ Order matters here because each phase depends on the one before it. The reasonin
 
 ### Phase 0: Setup and decisions (0.5 day)
 **Why now:** every later choice depends on these decisions.
-- [ ] Create a GitHub account structure: one public repo `pulse-platform`
-- [ ] Create an AWS account on the **free tier** (or use existing), MFA on root deferred by choice (see T07), create an admin IAM user for daily work (IAM Identity Center is not available on the free tier, see T02), set an **AWS Budget alert at $20/month**
-- [ ] Install locally: `docker`, `kubectl`, `helm`, `terraform`, `ansible`, `argocd` CLI, `aws` CLI, `kind` (for quick local tests)
-- [ ] Decide the open questions in section 11 and write the first 2-3 ADRs in `docs/decisions/`, including **"Why home k3s as production and EKS on demand, from one repo"**
-- [ ] Pick the home machine that can stay on 24/7 (old laptop, mini-PC, or main PC). Write down CPU, RAM, disk, and GPU
-- [ ] Choose the LLM model size that machine can run (CPU: 1-3B parameters; with a GPU: bigger)
-- [ ] Write the list of real things to monitor at home (start with 5-10, see Phase 8)
+- [x] Create a GitHub account structure: one public repo `pulse-platform`
+- [x] Create an AWS account on the **free tier** (or use existing), MFA on root deferred by choice (see T07), create an admin IAM user for daily work (IAM Identity Center is not available on the free tier, see T02), set an **AWS Budget alert at $20/month**
+- [x] Install locally: `docker`, `kubectl`, `helm`, `terraform`, `ansible`, `argocd` CLI, `aws` CLI, `kind` (for quick local tests)
+- [x] Decide the open questions in section 11 and write the first 2-3 ADRs in `docs/decisions/`, including **"Why home k3s as production and EKS on demand, from one repo"**
+- [x] Pick the home machine (old laptop, mini-PC, or main PC). Write down CPU, RAM, disk, and GPU
+- [x] Choose the LLM model size that machine can run (CPU: 1-3B parameters; with a GPU: bigger)
+- [x] Write the list of real things to monitor at home (start with 5-10, see Phase 8)
 
 **Done when:** tools run, budget alert exists, home machine is chosen, decisions are written down.
 
@@ -267,7 +267,7 @@ Use this for whatever broke. Something always does: IAM permissions, EKS version
 
 ## 7. Budget and safety rules
 
-- **Cost:** EKS control plane is about $0.10/hour, plus nodes, NAT gateway and EC2. Left running for a month it can cost $150-250. Rule: **run `terraform destroy` on the EKS environment at the end of every work session** and rebuild next time (this is also a good practice to show). The home cluster is the one that stays on (cost: electricity only). The always-on AWS parts (state bucket, DynamoDB lock, ECR, backup bucket) should stay under ~$2/month. Put both estimates in the README.
+- **Cost:** EKS control plane is about $0.10/hour, plus nodes, NAT gateway and EC2. Left running for a month it can cost $150-250. Rule: **run `terraform destroy` on the EKS environment at the end of every work session** and rebuild next time (this is also a good practice to show). The home cluster is never destroyed (cost: electricity only). The always-on AWS parts (state bucket, DynamoDB lock, ECR, backup bucket) should stay under ~$2/month. Put both estimates in the README.
 - **Exposure:** only the Uptime Kuma status page is public (through Cloudflare Tunnel). ArgoCD, Grafana, Kuma admin, Ollama and SSH are reachable only over Tailscale. No ports are forwarded on the home router.
 - **Secrets:** never commit keys or tokens. CI uses OIDC. Local secrets go in `.env` (git-ignored) or Ansible Vault. Run `gitleaks` in CI.
 - **Least privilege:** the GitHub OIDC role and the EKS node role get only the permissions they need. Write this down, it is a strong interview topic.
@@ -281,7 +281,7 @@ Use this for whatever broke. Something always does: IAM permissions, EKS version
 - [ ] AWS infrastructure is created and destroyed by Terraform, with remote state and locking
 - [ ] The home machine (and the optional EC2) is configured only by Ansible, and the playbook is idempotent
 - [ ] All workloads are Helm charts with per-environment values (`home` and `aws`)
-- [ ] The home cluster runs 24/7 and monitors at least 5 real targets
+- [ ] The home cluster runs whenever the laptop is on and monitors at least 5 real targets (upgrade: a mini-PC that stays on, see ADR-0001)
 - [ ] The public status page is live and linked from the README. No admin page is public
 - [ ] Nightly backups go to S3, and one restore has been tested
 - [ ] Secrets are not in Git, and CI uses OIDC (no long-lived AWS keys)
@@ -294,8 +294,8 @@ Use this for whatever broke. Something always does: IAM permissions, EKS version
 
 ## 9. Resume bullets (draft, fill in the real numbers)
 
-- Designed and built a GitOps platform deployed from one repo to two environments, an always-on on-prem k3s cluster and an on-demand AWS EKS cluster (Terraform-managed VPC, cluster and ECR); ArgoCD app-of-apps delivering Helm charts with per-environment values; deploys in under `___` minutes from merge with no manual steps.
-- Ran the platform in production at home for `___` months, monitoring `___` real services with a public status page (Cloudflare Tunnel, zero open ports) and nightly S3 backups with tested restores.
+- Designed and built a GitOps platform deployed from one repo to two environments, an on-prem k3s cluster and an on-demand AWS EKS cluster (Terraform-managed VPC, cluster and ECR); ArgoCD app-of-apps delivering Helm charts with per-environment values; deploys in under `___` minutes from merge with no manual steps.
+- Ran the platform at home on a laptop VM for `___` months, monitoring `___` real services with a public status page (Cloudflare Tunnel, zero open ports) and S3 backups with tested restores.
 - Built a CI/CD pipeline in GitHub Actions with OIDC authentication to AWS (no stored keys), image scanning with Trivy (blocking HIGH/CRITICAL), and policy checks (hadolint, kubeconform, tflint).
 - Automated bare-metal provisioning with idempotent Ansible roles (hardening, Tailscale, k3s, Ollama as a systemd service), reused across on-prem and cloud hosts.
 - Added an LLM-based incident summarizer that turns Alertmanager alerts into phone notifications, with a tested fallback; digested `___` real incidents, with `___`% judged correct in the incident log.
@@ -322,13 +322,13 @@ Prepare a 60-90 second answer for each. Use the form: *"I chose X over Y because
 
 ## 11. Open questions for me (decide in Phase 0)
 
-- [ ] Which home machine stays on 24/7? (CPU, RAM, disk, GPU, power use, noise.)
-- [ ] Keep `alert-digest` (write ~150 lines of Python), or skip it and do AI as a separate experiment?
-- [ ] Which model: what does the home machine support? For EKS, use the home Ollama over Tailscale, an EC2 ai-host, or the Claude API?
-- [ ] Local or hosted LLM for the main path? (Local = privacy and no per-call cost, hosted = better quality.)
-- [ ] One repo (monorepo) or split into `pulse-platform` and `pulse-gitops`? (Monorepo is simpler for this project.)
-- [ ] Domain name: Cloudflare Tunnel needs a domain on Cloudflare (about $10/year). Buy one, or use a free option?
-- [ ] Which 5-10 real targets do I monitor first?
+- [x] Which home machine runs production? A Hyper-V VM on the laptop (ADR-0001, `docs/home-server.md`).
+- [x] Keep `alert-digest` or skip it? Keep it (ADR-0003).
+- [x] Which model? `qwen3.5:2b-q4_K_M` (`docs/ai-evaluation.md`). EKS uses the home Ollama over Tailscale.
+- [x] Local or hosted LLM for the main path? Local, with the Claude API as an optional switch (ADR-0003).
+- [x] One repo or two? Monorepo (ADR-0002).
+- [ ] (Deferred to Phase 8) Domain name: Cloudflare Tunnel needs a domain on Cloudflare (about $10/year). Buy one, or use a free option?
+- [x] Which 5-10 real targets do I monitor first? See `docs/monitor-targets.md`.
 
 ---
 
@@ -343,9 +343,12 @@ i know how to work with docker helm k8s and argo. its hard for me that i do not 
 
 | Date | Decision | Why | Alternatives I rejected |
 |---|---|---|---|
-|  |  |  |  |
-|  |  |  |  |
-|  |  |  |  |
+| 2026-12-24 | Home VM on the laptop plus EKS on demand, one repo (ADR-0001) | No always-on machine, and EKS left on breaks the budget | Cloud VPS, mini-PC now, WSL2, k3d, EKS always on |
+| 2026-12-24 | Monorepo (ADR-0002) | One developer, one place to read and change | Separate app and GitOps repos |
+| 2026-12-24 | Keep alert-digest; Ollama `qwen3.5:2b-q4_K_M` by default, Claude API as an optional switch (ADR-0003) | Private, no per-call cost, measured under the 20s timeout | Skip it, `llama3.2:3b`, `qwen2.5:7b`, EC2 Ollama, Claude by default |
+| 2026-12-24 | EKS uses the home Ollama over Tailscale (ADR-0003) | Free; raw alerts are sent when the laptop is off | EC2 ai-host, Claude API |
+| 2026-12-22 | IAM user with one access key (ADR-0004) | Identity Center is not available on the free tier | Identity Center, `aws login`, root |
+| 2026-12-24 | Domain: decide in Phase 8 | Not needed before then | Buying one now |
 
 ### 12.3 Things I want to learn deeply (and why)
 
